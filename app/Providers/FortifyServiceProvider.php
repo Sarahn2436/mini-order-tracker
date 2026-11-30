@@ -3,8 +3,11 @@
 namespace App\Providers;
 
 use App\Actions\Fortify\CreateNewUser;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
@@ -27,8 +30,13 @@ class FortifyServiceProvider extends ServiceProvider
     {
         Fortify::loginView(fn () => view('auth.login'));
         Fortify::registerView(fn () => view('auth.register'));
-
         Fortify::createUsersUsing(CreateNewUser::class);
+
+        Event::listen(Login::class, function (Login $event): void {
+            if ($event->guard === 'web') {
+                Auth::guard('customer')->logout();
+            }
+        });
 
         RateLimiter::for('login', function (Request $request) {
             $throttleKey = Str::transliterate(Str::lower($request->input(Fortify::username())).'|'.$request->ip());

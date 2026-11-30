@@ -341,6 +341,9 @@
             }
         }
     </style>
+    @auth('customer')
+        @include('support.customer-widget-styles')
+    @endauth
     @stack('styles')
 </head>
 
@@ -348,16 +351,26 @@
 
     <header class="app-header">
         <nav class="nav" aria-label="Main navigation">
-            @auth
+            @auth('customer')
+                <a href="{{ route('products.index') }}" class="{{ request()->routeIs('products.*') ? 'active' : '' }}">Products</a>
+                <a href="{{ route('customer.basket') }}" class="{{ request()->routeIs('customer.basket*') ? 'active' : '' }}">My Basket</a>
+                <a href="{{ route('customer.orders') }}" class="{{ request()->routeIs('customer.orders*') ? 'active' : '' }}">My Orders</a>
+                <form action="{{ route('customer.logout') }}" method="POST">
+                    @csrf
+                    <button type="submit">Log Out</button>
+                </form>
+            @elseauth('web')
                 <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'active' : '' }}">Dashboard</a>
                 <a href="{{ route('customers.index') }}" class="{{ request()->routeIs('customers.*') ? 'active' : '' }}">Customers</a>
+                <a href="{{ route('products.index') }}" class="{{ request()->routeIs('products.*') ? 'active' : '' }}">Products</a>
                 <a href="{{ route('orders') }}" class="{{ request()->routeIs('orders*') ? 'active' : '' }}">Orders</a>
+                <a href="{{ route('support.index') }}" class="{{ request()->routeIs('support.*') ? 'active' : '' }}">Support Chat</a>
                 <form action="{{ route('logout') }}" method="POST">
                     @csrf
                     <button type="submit">Log Out</button>
                 </form>
             @else
-                <a href="{{ route('login') }}">Mini Order Tracker</a>
+                <a href="{{ route('login.choice') }}">Mini Order Tracker</a>
             @endauth
         </nav>
     </header>
@@ -365,6 +378,12 @@
     <main class="app-main">
         @yield('content')
     </main>
+
+    @auth('customer')
+        @include('support.customer-widget')
+    @endauth
+
+    @stack('scripts')
 
 </body>
 

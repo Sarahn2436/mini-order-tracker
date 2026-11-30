@@ -67,6 +67,7 @@ class CustomerController extends Controller
             'name' => 'required|string|max:25',
             'email' => 'required|email|unique:customers,email',
             'company' => 'nullable|string|max:50',
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
         ]);
 
         Customer::create($validated);
@@ -84,9 +85,19 @@ class CustomerController extends Controller
                 Rule::unique('customers', 'email')->ignore($customer->id),
             ],
             'company' => 'nullable|string|max:50',
+            'password' => ['nullable', 'string', 'min:8', 'confirmed'],
         ]);
 
-        $customer->update($validated);
+        $password = $validated['password'] ?? null;
+        unset($validated['password']);
+
+        $customer->fill($validated);
+
+        if ($password !== null && $password !== '') {
+            $customer->password = $password;
+        }
+
+        $customer->save();
 
         return redirect()->route('customers.index')->with('success', 'Customer saved successfully.');
     }

@@ -37,6 +37,21 @@
                     @enderror
                 </div>
 
+                <div class="form-field">
+                    <label for="password">Customer sign-in password</label>
+                    <input class="form-control" id="password" name="password" type="password"
+                        autocomplete="new-password" minlength="8" required>
+                    @error('password')
+                        <p class="field-error">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div class="form-field">
+                    <label for="password_confirmation">Confirm customer password</label>
+                    <input class="form-control" id="password_confirmation" name="password_confirmation" type="password"
+                        autocomplete="new-password" minlength="8" required>
+                </div>
+
                 <div class="form-actions">
                     <button class="button button-primary" type="submit">Save Customer</button>
                     <a class="button button-secondary" href="{{ route('customers.index') }}">Cancel</a>

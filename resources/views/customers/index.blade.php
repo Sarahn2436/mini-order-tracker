@@ -125,6 +125,7 @@
                                 <th>Name</th>
                                 <th>Email</th>
                                 <th>Company</th>
+                                <th>Customer login</th>
                                 <th>Created</th>
                                 <th>Actions</th>
                             </tr>
@@ -136,6 +137,7 @@
                                     <td>{{ $customer->name }}</td>
                                     <td>{{ $customer->email }}</td>
                                     <td>{{ $customer->company ?? 'N/A' }}</td>
+                                    <td>{{ $customer->password ? 'Enabled' : 'Password not set' }}</td>
                                     <td>{{ $customer->created_at?->format('M j, Y') }}</td>
                                     <td>
                                         <div class="form-actions">

@@ -1,11 +1,11 @@
 @extends('layouts.app')
 
-@section('title', 'Create Account')
+@section('title', 'Create Admin Account')
 
 @section('content')
     <div class="page-stack">
         <div class="page-header">
-            <h1>Create Account</h1>
+            <h1>Create Admin Account</h1>
         </div>
 
         <section class="surface">
@@ -46,8 +46,8 @@
                 </div>
 
                 <div class="form-actions">
-                    <button class="button button-primary" type="submit">Create Account</button>
-                    <a class="button button-secondary" href="{{ route('login') }}">Back to Log In</a>
+                    <button class="button button-primary" type="submit">Create Admin Account</button>
+                    <a class="button button-secondary" href="{{ route('login') }}">Back to Admin Log In</a>
                 </div>
             </form>
         </section>

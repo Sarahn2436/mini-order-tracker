@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Customer;
 use App\Models\Order;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -41,6 +42,39 @@ class OrderController extends Controller
             'orders' => $orders,
             'statuses' => self::STATUSES,
             'selectedStatus' => $selectedStatus,
+        ]);
+    }
+
+    public function updates(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'status' => ['nullable', 'string', Rule::in(self::STATUSES)],
+            'after' => ['required', 'integer', 'min:0'],
+        ]);
+
+        $orders = Order::query()
+            ->with('customer')
+            ->where('id', '>', $validated['after'])
+            ->when($validated['status'] ?? null, function (Builder $query, string $status): void {
+                $query->where('status', $status);
+            })
+            ->orderBy('id')
+            ->limit(50)
+            ->get();
+
+        return response()->json([
+            'orders' => $orders->map(fn (Order $order): array => [
+                'id' => $order->id,
+                'orderNumber' => $order->order_number,
+                'customerName' => $order->customer?->name ?? 'Unknown customer',
+                'product' => $order->product,
+                'quantity' => $order->quantity,
+                'unitPrice' => number_format((float) $order->unit_price, 2),
+                'status' => $order->status,
+                'dueDate' => $order->status === 'Order Cancelled' ? 'N/A' : ($order->due_date?->format('M j, Y') ?? 'N/A'),
+                'dueDateOverdue' => $order->status !== 'Order Cancelled' && $order->due_date?->isBefore(today()),
+                'createdAt' => $order->created_at?->format('M j, Y'),
+            ])->all(),
         ]);
     }
 

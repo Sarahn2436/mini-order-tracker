@@ -39,17 +39,22 @@
                 @endif
             </div>
 
-            @if ($orders->isEmpty())
-                <p class="surface-body empty-state">
+            <p class="surface-body empty-state" id="orders-empty-state" @if ($orders->isNotEmpty()) hidden @endif>
                     @if ($selectedStatus)
                         No orders found with status {{ $selectedStatus }}.
                     @else
                         No orders have been added yet.
                     @endif
-                </p>
-            @else
+            </p>
                 <div class="table-scroll">
-                    <table class="data-table">
+                    <table class="data-table" id="orders-table"
+                        data-updates-url="{{ route('orders.updates') }}"
+                        data-edit-url="{{ route('orders.edit', ['order' => '__ORDER_ID__']) }}"
+                        data-delete-url="{{ route('orders.destroy', ['order' => '__ORDER_ID__']) }}"
+                        data-csrf-token="{{ csrf_token() }}"
+                        data-after-id="{{ $orders->currentPage() === 1 ? ($orders->max('id') ?? 0) : 0 }}"
+                        data-status="{{ $selectedStatus ?? '' }}"
+                        data-page="{{ $orders->currentPage() }}">
                         <thead>
                             <tr>
                                 <th>Order Number</th>
@@ -63,7 +68,7 @@
                                 <th>Actions</th>
                             </tr>
                         </thead>
-                        <tbody>
+                        <tbody id="orders-table-body">
                             @foreach ($orders as $order)
                                 <tr>
                                     <td>{{ $order->order_number }}</td>
@@ -92,7 +97,7 @@
                         </tbody>
                     </table>
                 </div>
-            @endif
+            <p id="orders-live-status" class="empty-state" role="status" aria-live="polite"></p>
         </section>
 
         @if ($orders->hasPages())
@@ -108,3 +113,92 @@
         @endif
     </div>
 @endsection
+
+@push('scripts')
+    <script>
+        (() => {
+            const table = document.getElementById('orders-table');
+            if (!table || table.dataset.page !== '1') return;
+
+            const body = document.getElementById('orders-table-body');
+            const statusMessage = document.getElementById('orders-live-status');
+            const emptyState = document.getElementById('orders-empty-state');
+            let afterId = Number(table.dataset.afterId || 0);
+            let requestPending = false;
+
+            const addCell = (row, value, overdue = false) => {
+                const cell = document.createElement('td');
+                cell.textContent = value ?? '';
+                if (overdue) cell.style.color = '#b91c1c';
+                row.append(cell);
+            };
+
+            const addOrder = (order) => {
+                const row = document.createElement('tr');
+                addCell(row, order.orderNumber);
+                addCell(row, order.customerName);
+                addCell(row, order.product);
+                addCell(row, order.quantity);
+                addCell(row, order.unitPrice);
+                addCell(row, order.status);
+                addCell(row, order.dueDate, order.dueDateOverdue);
+                addCell(row, order.createdAt);
+
+                const actionsCell = document.createElement('td');
+                const actions = document.createElement('div');
+                actions.className = 'form-actions';
+                const editLink = document.createElement('a');
+                editLink.className = 'button button-secondary';
+                editLink.href = table.dataset.editUrl.replace('__ORDER_ID__', order.id);
+                editLink.textContent = 'Edit';
+                actions.append(editLink);
+
+                const deleteForm = document.createElement('form');
+                deleteForm.action = table.dataset.deleteUrl.replace('__ORDER_ID__', order.id);
+                deleteForm.method = 'POST';
+                deleteForm.addEventListener('submit', (event) => {
+                    if (!window.confirm('Are you sure you want to delete this order?')) event.preventDefault();
+                });
+                const csrf = document.createElement('input');
+                csrf.type = 'hidden'; csrf.name = '_token'; csrf.value = table.dataset.csrfToken;
+                const method = document.createElement('input');
+                method.type = 'hidden'; method.name = '_method'; method.value = 'DELETE';
+                const deleteButton = document.createElement('button');
+                deleteButton.className = 'button button-danger'; deleteButton.type = 'submit'; deleteButton.textContent = 'Delete';
+                deleteForm.append(csrf, method, deleteButton);
+                actions.append(deleteForm);
+                actionsCell.append(actions);
+                row.append(actionsCell);
+                body.prepend(row);
+                emptyState.hidden = true;
+            };
+
+            const poll = async () => {
+                if (requestPending || document.hidden) return;
+                requestPending = true;
+                try {
+                    const url = new URL(table.dataset.updatesUrl, window.location.origin);
+                    url.searchParams.set('after', String(afterId));
+                    if (table.dataset.status) url.searchParams.set('status', table.dataset.status);
+                    const response = await fetch(url, { headers: { Accept: 'application/json' } });
+                    if (!response.ok) return;
+                    const result = await response.json();
+                    result.orders.forEach((order) => {
+                        addOrder(order);
+                        afterId = Math.max(afterId, Number(order.id));
+                    });
+                    if (result.orders.length) {
+                        table.dataset.afterId = String(afterId);
+                        statusMessage.textContent = `${result.orders.length} new order${result.orders.length === 1 ? '' : 's'} added.`;
+                    }
+                } catch (error) {
+                    // A later poll can recover from temporary connection errors.
+                } finally {
+                    requestPending = false;
+                }
+            };
+
+            window.setInterval(poll, 5000);
+        })();
+    </script>
+@endpush
